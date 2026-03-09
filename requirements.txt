@@ -1,0 +1,29 @@
+# Maç Tahmini - Bağımlılıklar
+
+# GUI
+customtkinter>=5.2.0
+Pillow>=10.0.0
+
+# Veri işleme
+pandas>=2.0.0
+numpy>=1.24.0
+scipy>=1.11.0
+
+# CSV okuma
+chardet>=5.2.0
+
+# API / HTTP
+requests>=2.31.0
+httpx>=0.25.0
+
+# Ortam değişkenleri
+python-dotenv>=1.0.0
+
+# Logging
+colorlog>=6.8.0
+
+# Sürükle-bırak (isteğe bağlı)
+tkinterdnd2>=0.3.0
+
+# EXE paketleme
+pyinstaller>=6.0.0
