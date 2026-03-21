@@ -66,7 +66,7 @@ Included Model 2 leagues:
 - League One
 - League Two
 - Bundesliga
-- 2. Bundesliga
+- 2.Bundesliga
 - La Liga
 - La Liga 2
 - Ligue 1
