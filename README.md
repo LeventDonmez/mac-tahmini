@@ -30,8 +30,8 @@ A football match prediction desktop app that uses CSV datasets and the [football
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/LeventDonmez/mac-tahmini.git
-cd mac-tahmini
+git clone https://github.com/LeventDonmez/Match_Prediction.git
+cd Match_Prediction
 
 # 2. Create a virtual environment
 python -m venv .venv
@@ -138,7 +138,7 @@ Output:
 ## Push to GitHub
 
 ```bash
-git remote add origin https://github.com/LeventDonmez/mac-tahmini.git
+git remote add origin https://github.com/LeventDonmez/Match_Prediction.git
 git branch -M main
 git push -u origin main
 ```
