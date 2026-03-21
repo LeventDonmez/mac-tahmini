@@ -1,92 +1,150 @@
-# ⚽ Maç Tahmini
+# ⚽ Match Prediction
 
-Futbol maç sonucu tahmin uygulaması. CSV verilerinden ve football-data.org API'sinden yararlanarak Over/Under 2.5 ve 1X2 (Ev/Berabere/Deplasman) tahminleri üretir.
+A football match prediction desktop app that uses CSV datasets and the [football-data.org](https://www.football-data.org/) API to generate Over/Under 2.5 and 1X2 predictions.
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
 
-## Özellikler
+## Features
 
-- **Model 1** — Ağırlıklı Poisson + H2H (head-to-head) istatistikleri
-- **Model 2** — Dixon-Coles modeli + H2H (lig bazında eğitim, önbellekleme)
-- **Otomatik tahmin** — football-data.org API ile yaklaşan maçları çekip tahmin
-- **Manuel tahmin** — CSV'deki takımlar için elle tahmin
-- **Kaydedilen tahminler** — Sonuçları işaretleyip tutma oranını takip
-- **EXE paketi** — PyInstaller ile tek dosya Windows uygulaması
+- **Model 1** — Weighted Poisson model with head-to-head statistics
+- **Model 2** — Dixon-Coles model with league-based training and caching
+- **Automatic predictions** — Fetch upcoming matches from `football-data.org`
+- **Manual predictions** — Select teams directly from loaded CSV data
+- **Saved predictions** — Track whether predictions were correct
+- **Head-to-head popup** — View historical match results with dates
+- **Windows EXE build** — Package the app with PyInstaller
 
 ---
 
-## Kurulum
-
-### Gereksinimler
+## Requirements
 
 - **Python 3.10+**
-- [football-data.org](https://www.football-data.org/) ücretsiz API anahtarı
+- A free [football-data.org API key](https://www.football-data.org/client/register)
 
-### Kurulum adımları
+---
+
+## Installation
 
 ```bash
-# 1. Depoyu klonlayın
+# 1. Clone the repository
 git clone https://github.com/LeventDonmez/mac-tahmini.git
 cd mac-tahmini
 
-# 2. Sanal ortam oluşturun
+# 2. Create a virtual environment
 python -m venv .venv
 
-# 3. Etkinleştirin
-# Windows:
+# 3. Activate it
+# Windows
 .venv\Scripts\activate
-# Mac/Linux:
+
+# macOS / Linux
 source .venv/bin/activate
 
-# 4. Bağımlılıkları yükleyin
+# 4. Install dependencies
 pip install -r requirements.txt
 
-# 5. Çalıştırın
+# 5. Run the app
 python app.py
 ```
 
 ---
 
-## CSV Formatları
+## Included Football Datasets
 
-### Model 1 (full_data.csv benzeri)
+The repository includes sample football datasets under `Datas/`:
 
-Gerekli sütunlar: `League`, `Home`, `Away`, `Date`, gol sütunları (`H_Score`, `A_Score` veya benzeri).
+- `Datas/Model_1/full_data.csv` for the weighted Poisson workflow
+- `Datas/Model_2/` for Dixon-Coles league datasets
 
-### Model 2 (football-data.org)
+Included Model 2 leagues:
 
-Standart sütunlar: `Div`, `Date`, `HomeTeam`, `AwayTeam`, `FTHG`, `FTAG`, `FTR`.
+- Premier League
+- Championship
+- League One
+- League Two
+- Bundesliga
+- 2. Bundesliga
+- La Liga
+- La Liga 2
+- Ligue 1
+- Ligue 2
+- Serie A
+- Serie B
+- Super Lig
+- Eredivisie
+- Liga Portugal
+- Jupiler League
+- PKO BP Ekstraklasa
 
-Örnek ligler: Premier League, La Liga, Bundesliga, Serie A, Super Lig, vb.
+Only matches dated `2020-01-01` and later are used by the app.
 
 ---
 
-## EXE Oluşturma
+## CSV Formats
+
+### Model 1
+
+The loader accepts flexible column names, but the dataset should contain these fields or equivalent aliases:
+
+- `Date`
+- `Home` / `home_team`
+- `Away` / `away_team`
+- Home goals
+- Away goals
+
+### Model 2
+
+Expected standard columns:
+
+- `Div`
+- `Date`
+- `HomeTeam`
+- `AwayTeam`
+- `FTHG`
+- `FTAG`
+- `FTR`
+
+---
+
+## Usage
+
+1. Load CSV files for Model 1.
+2. Load `football-data.org` style CSV files for Model 2.
+3. Enter your API key and fetch upcoming matches.
+4. Review automatic or manual predictions.
+5. Click `Geçmiş` / history buttons to view past head-to-head matches.
+6. Save predictions and mark results later.
+
+When running as an EXE, app data is stored under `%APPDATA%\MacTahmini\`.
+
+---
+
+## Build the EXE
 
 ```bash
 pip install pyinstaller
 pyinstaller mac_tahmini.spec --noconfirm
 ```
 
-Çıktı: `dist/MacTahmini/MacTahmini.exe`
+Output:
+
+`dist/MacTahmini/MacTahmini.exe`
 
 ---
 
-## Kullanım
+## Push to GitHub
 
-1. **Veri Yükle** — Model 1 için CSV yükleyin (sürükle-bırak veya dosya seçici)
-2. **Model 2** — Dixon-Coles için football-data.org formatında CSV'leri yükleyin
-3. **Otomatik** — API anahtarını girin, yaklaşan maçları çekin, her iki model tahmin üretir
-4. **Manuel** — Takım seçip tahmin alın, H2H istatistiklerini görün
-5. **Kaydedilenler** — Tahminleri kaydedin, sonuçları işaretleyin
-
-Veriler `%APPDATA%\MacTahmini\` altında saklanır (EXE modunda).
+```bash
+git remote add origin https://github.com/LeventDonmez/mac-tahmini.git
+git branch -M main
+git push -u origin main
+```
 
 ---
 
-## Lisans
+## License
 
-MIT License — [LICENSE](LICENSE) dosyasına bakın.
+MIT License. See [LICENSE](LICENSE).

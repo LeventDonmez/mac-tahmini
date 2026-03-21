@@ -109,6 +109,9 @@ def load_csv(path: str) -> tuple[pd.DataFrame, list[str]]:
     # Drop bad rows
     clean = clean.dropna(subset=["Date", "FTHG", "FTAG"])
     clean = clean[clean["FTR"].isin(["H", "D", "A"])]
+    # 2020 öncesi verileri kullanma
+    cutoff = pd.Timestamp("2020-01-01")
+    clean = clean[clean["Date"].notna() & (clean["Date"] >= cutoff)]
     clean["FTHG"] = clean["FTHG"].astype(int)
     clean["FTAG"] = clean["FTAG"].astype(int)
     clean["total_goals"] = clean["FTHG"] + clean["FTAG"]
@@ -118,7 +121,7 @@ def load_csv(path: str) -> tuple[pd.DataFrame, list[str]]:
 
 
 def load_csvs(paths: list[str]) -> tuple[pd.DataFrame, list[str]]:
-    """Load and combine multiple CSVs."""
+    """Load and combine multiple CSVs. 2020 öncesi veriler filtrelenir."""
     dfs, errs = [], []
     for p in paths:
         df, e = load_csv(p)

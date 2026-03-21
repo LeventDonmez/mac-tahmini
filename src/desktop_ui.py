@@ -1150,6 +1150,65 @@ class App(ctk.CTk if not HAS_DND else TkinterDnD.Tk):
             return
         self._fb_render_cards_into(self._fb_auto_scroll2, preds)
 
+    def _fb_show_h2h_popup(self, home: str, away: str):
+        """Geçmiş H2H maç sonuçlarını tarihleriyle pop-up'ta gösterir."""
+        matches = []
+        # Önce StatsCalculator (Model 1)
+        if self.svc and self.svc.stats:
+            try:
+                h2h = self.svc.stats.head_to_head(home, away)
+                matches = h2h.get("all_matches", [])
+            except Exception:
+                pass
+        # Yoksa DCModel (Model 2)
+        if not matches and self.svc and self.svc.dc_model.ready:
+            try:
+                matches = self.svc.dc_model.get_h2h_matches_list(home, away)
+            except Exception:
+                pass
+        # Yoksa fuzzy eşleme dene (API adı farklı olabilir)
+        if not matches and self.svc and self.svc.dc_model.ready:
+            try:
+                dc_known = self.svc.dc_model.known_teams()
+                dc_lower = {t.lower(): t for t in dc_known}
+                home_dc = MatchFetcher._fuzzy_find(home, dc_lower)
+                away_dc = MatchFetcher._fuzzy_find(away, dc_lower)
+                if home_dc and away_dc:
+                    matches = self.svc.dc_model.get_h2h_matches_list(home_dc, away_dc)
+            except Exception:
+                pass
+
+        pop = ctk.CTkToplevel(self)
+        pop.title(f"Geçmiş Maçlar: {home} vs {away}")
+        pop.geometry("480x400")
+        pop.configure(fg_color=BG_DARK)
+        pop.transient(self)
+
+        # Başlık
+        t = ctk.CTkLabel(pop, text=f"📊 {home} vs {away}", font=FONT_BOLD, text_color=TEXT)
+        t.pack(pady=(12, 4))
+
+        if not matches:
+            ctk.CTkLabel(pop, text="Geçmiş maç verisi bulunamadı.",
+                         font=FONT_MAIN, text_color=SUBTEXT).pack(pady=20)
+            ctk.CTkButton(pop, text="Kapat", command=pop.destroy).pack(pady=10)
+            return
+
+        # Scrollable liste
+        frame = ctk.CTkScrollableFrame(pop, fg_color=BG_MID, corner_radius=8)
+        frame.pack(fill="both", expand=True, padx=12, pady=8)
+
+        for m in matches:
+            dt = m.get("date", "?")
+            h, a = m.get("home", "?"), m.get("away", "?")
+            score = m.get("score", "-")
+            row = ctk.CTkFrame(frame, fg_color=BG_CARD, corner_radius=6)
+            row.pack(fill="x", pady=2, padx=2)
+            ctk.CTkLabel(row, text=f"📅 {dt}  ·  {h} vs {a}  →  {score}",
+                         font=("Segoe UI", 11), text_color=TEXT).pack(anchor="w", padx=10, pady=6)
+
+        ctk.CTkButton(pop, text="Kapat", command=pop.destroy).pack(pady=10)
+
     def _fb_render_cards_into(self, scroll_frame, preds: list[dict]):
         """Herhangi bir scrollable frame'e kart listesi çizer (hem M1 hem M2 kullanır)."""
         sort_val = getattr(self, "_fb_auto_sort", None)
@@ -1169,19 +1228,28 @@ class App(ctk.CTk if not HAS_DND else TkinterDnD.Tk):
             card.grid(row=i, column=0, sticky="ew", padx=4, pady=3, ipady=3)
             card.grid_columnconfigure(0, weight=1)
 
-            # Üst: tarih + lig
+            def _on_match_click(e, h=pred["home"], a=pred["away"]):
+                self._fb_show_h2h_popup(h, a)
+
+            # Üst: tarih + lig (tıklanabilir)
             hdr = ctk.CTkFrame(card, fg_color="transparent")
             hdr.grid(row=0, column=0, columnspan=2, sticky="ew", padx=10, pady=(6, 1))
+            hdr.bind("<Button-1>", _on_match_click)
+            hdr.configure(cursor="hand2")
             ctk.CTkLabel(hdr, text=f"📅 {pred['match_date']}",
                          font=("Segoe UI", 10), text_color=SUBTEXT).pack(side="left")
             if pred.get("league"):
                 ctk.CTkLabel(hdr, text=f"  [{pred['league']}]",
                              font=("Segoe UI", 10, "bold"), text_color=ACCENT).pack(side="left")
+            for w in hdr.winfo_children():
+                w.bind("<Button-1>", _on_match_click)
+                w.configure(cursor="hand2")
 
-            # Takımlar
-            ctk.CTkLabel(card, text=f"{pred['home']}  vs  {pred['away']}",
-                         font=FONT_BOLD, text_color=TEXT, anchor="w",
-                         ).grid(row=1, column=0, columnspan=2, sticky="w", padx=10, pady=(0, 2))
+            # Takımlar (tıklanabilir)
+            teams_lbl = ctk.CTkLabel(card, text=f"{pred['home']}  vs  {pred['away']}",
+                         font=FONT_BOLD, text_color=TEXT, anchor="w", cursor="hand2")
+            teams_lbl.grid(row=1, column=0, columnspan=2, sticky="w", padx=10, pady=(0, 2))
+            teams_lbl.bind("<Button-1>", _on_match_click)
 
             # Beklenen gol
             ctk.CTkLabel(card,
@@ -1235,10 +1303,20 @@ class App(ctk.CTk if not HAS_DND else TkinterDnD.Tk):
                                  font=("Segoe UI", 10), text_color=nc2, anchor="w",
                                  ).grid(row=6, column=0, columnspan=2, sticky="w", padx=10, pady=(0, 4))
 
-            # Kaydet butonu
+            # Geçmiş maçlar + Kaydet butonları
+            btn_col = ctk.CTkFrame(card, fg_color="transparent")
+            btn_col.grid(row=0, column=1, rowspan=7, padx=8, pady=6, sticky="ne")
+            h2h_btn = ctk.CTkButton(
+                btn_col, text="📊 Geçmiş",
+                font=("Segoe UI", 10),
+                fg_color=BG_CARD, hover_color=ACCENT,
+                text_color=TEXT, corner_radius=6, height=26, width=80,
+                command=lambda h=pred["home"], a=pred["away"]: self._fb_show_h2h_popup(h, a),
+            )
+            h2h_btn.pack(side="top", pady=(0, 4))
             already  = pred["id"] in existing_ids
             save_btn = ctk.CTkButton(
-                card,
+                btn_col,
                 text="✅ Kaydedildi" if already else "💾 Kaydet",
                 font=("Segoe UI", 10),
                 fg_color=ACCENT2 if already else BG_CARD,
@@ -1247,7 +1325,7 @@ class App(ctk.CTk if not HAS_DND else TkinterDnD.Tk):
                 corner_radius=6, height=26, width=100,
                 command=lambda p=pred, b=None: None,
             )
-            save_btn.grid(row=0, column=1, rowspan=7, padx=8, pady=6, sticky="ne")
+            save_btn.pack(side="top")
 
             def _make_save2(p, btn):
                 def _save():
@@ -1557,9 +1635,14 @@ class App(ctk.CTk if not HAS_DND else TkinterDnD.Tk):
         card.grid(row=idx, column=0, sticky="ew", padx=6, pady=4, ipady=6)
         card.grid_columnconfigure(1, weight=1)
 
-        # Sol: bilgi
+        def _on_saved_match_click(e, h=pred["home"], a=pred["away"]):
+            self._fb_show_h2h_popup(h, a)
+
+        # Sol: bilgi (tıklanabilir – H2H pop-up)
         info = ctk.CTkFrame(card, fg_color="transparent")
         info.grid(row=0, column=0, columnspan=2, sticky="ew", padx=10, pady=(6, 2))
+        info.bind("<Button-1>", _on_saved_match_click)
+        info.configure(cursor="hand2")
 
         date_lbl = f"[{pred.get('match_date','?')}]"
         league   = f"  {pred.get('league','')}" if pred.get("league") else ""
@@ -1582,13 +1665,22 @@ class App(ctk.CTk if not HAS_DND else TkinterDnD.Tk):
                 f"  Ev %{pred.get('prob_home_win',0)*100:.1f} | Ber %{pred.get('prob_draw',0)*100:.1f} | Dep %{pred.get('prob_away_win',0)*100:.1f}"
             )
 
-        ctk.CTkLabel(info, text=match_line, font=FONT_CODE, text_color=TEXT,
-                     justify="left", anchor="w"
-                     ).pack(anchor="w")
+        lbl = ctk.CTkLabel(info, text=match_line, font=FONT_CODE, text_color=TEXT,
+                     justify="left", anchor="w", cursor="hand2")
+        lbl.pack(anchor="w")
+        lbl.bind("<Button-1>", _on_saved_match_click)
 
-        # Sağ: işaretleme butonları
+        # Sağ: Geçmiş maçlar + işaretleme butonları
         btn_area = ctk.CTkFrame(card, fg_color="transparent")
         btn_area.grid(row=1, column=0, columnspan=2, sticky="ew", padx=10, pady=(2, 4))
+
+        ctk.CTkButton(
+            btn_area, text="📊 Geçmiş maçlar",
+            font=("Segoe UI", 10),
+            fg_color=BG_CARD, hover_color=ACCENT,
+            text_color=TEXT, corner_radius=6, height=26, width=120,
+            command=lambda h=pred["home"], a=pred["away"]: self._fb_show_h2h_popup(h, a),
+        ).pack(side="left", padx=(0, 12))
 
         # O/U sonucu
         ctk.CTkLabel(btn_area, text="O/U:", font=FONT_MAIN, text_color=SUBTEXT, width=40

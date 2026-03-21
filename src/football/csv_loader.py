@@ -92,6 +92,12 @@ class CSVLoader:
         self._df = self._df.drop_duplicates(
             subset=["date", "home_team", "away_team"], keep="last"
         )
+        # 2020 öncesi verileri kullanma
+        if "date" in self._df.columns and not self._df["date"].isna().all():
+            cutoff = pd.Timestamp("2020-01-01")
+            self._df = self._df[
+                self._df["date"].notna() & (self._df["date"] >= cutoff)
+            ].copy()
         self._df = self._df.sort_values("date").reset_index(drop=True)
 
         return {

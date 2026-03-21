@@ -211,8 +211,8 @@ class DCModel:
 
     @staticmethod
     def cache_key(csv_paths: list[str]) -> str:
-        """Hash of sorted paths + modification times."""
-        parts = []
+        """Hash of sorted paths + modification times. v2_2020: 2020 öncesi filtrelendi."""
+        parts = ["v2_2020"]
         for p in sorted(csv_paths):
             try:
                 parts.append(f"{p}|{Path(p).stat().st_mtime:.0f}")
@@ -451,6 +451,25 @@ class DCModel:
             "b_draw_home":  b_draw_home,
             "b_loss_home":  b_loss_home,
         }
+
+    def get_h2h_matches_list(self, team_a: str, team_b: str) -> list[dict]:
+        """Tarihleriyle birlikte tüm H2H maçlarını döndürür."""
+        df = self._df
+        if df.empty:
+            return []
+        mask = (
+            ((df["HomeTeam"] == team_a) & (df["AwayTeam"] == team_b)) |
+            ((df["HomeTeam"] == team_b) & (df["AwayTeam"] == team_a))
+        )
+        sub = df[mask].sort_values("Date", ascending=False)
+        out = []
+        for _, row in sub.iterrows():
+            h, a = row["HomeTeam"], row["AwayTeam"]
+            hg, ag = int(row["FTHG"]), int(row["FTAG"])
+            dt = row["Date"]
+            date_str = str(dt)[:10] if not pd.isna(dt) else "?"
+            out.append({"home": h, "away": a, "score": f"{hg}-{ag}", "date": date_str})
+        return out
 
     # ── Helpers ───────────────────────────────────────────────────────────────
 

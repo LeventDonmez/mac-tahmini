@@ -203,28 +203,32 @@ class StatsCalculator:
         a_stats = _results(a_home, "home_goals", "away_goals")
         b_stats = _results(b_home, "home_goals", "away_goals")
 
-        # Son 5 karşılaşma (birleşik, tarih sıralı)
-        all_h2h = pd.concat([a_home, b_home]).sort_values("date").tail(5)
-        last5 = []
+        # Tüm karşılaşmalar (tarih sıralı, en yeniden eskiye)
+        all_h2h = pd.concat([a_home, b_home]).sort_values("date", ascending=False)
+        all_matches = []
         for _, row in all_h2h.iterrows():
             h, a = row["home_team"], row["away_team"]
             hg, ag = int(row["home_goals"]), int(row["away_goals"])
             result = "B" if hg == ag else ("H" if hg > ag else "D")
-            last5.append({
+            dt = row["date"]
+            date_str = str(dt)[:10] if not pd.isna(dt) else "?"
+            all_matches.append({
                 "home": h, "away": a,
                 "score": f"{hg}-{ag}",
                 "result": result,
                 "over25": bool(row["over25"]),
-                "date": str(row["date"])[:10] if not pd.isna(row["date"]) else "?",
+                "date": date_str,
             })
+        last5 = all_matches[:5]
 
         return {
             "total_matches": total,
             "team_a": team_a,
             "team_b": team_b,
-            "a_as_home": a_stats,   # team_a'nın ev maçları
-            "b_as_home": b_stats,   # team_b'nin ev maçları
+            "a_as_home": a_stats,
+            "b_as_home": b_stats,
             "last5": last5,
+            "all_matches": all_matches,
         }
 
     def h2h_summary(self, team_a: str, team_b: str) -> str:
